@@ -140,19 +140,20 @@ func (c Client) readJSON(ctx context.Context, dst any, args ...string) error {
 }
 
 type boundedOutput struct {
-	bytes.Buffer
+	// Embedding bytes.Buffer would let io.Copy bypass Write via ReadFrom.
+	buf      bytes.Buffer
 	limit    int
 	cancel   context.CancelFunc
 	exceeded bool
 }
 
 func (b *boundedOutput) Write(p []byte) (int, error) {
-	if len(p) > b.limit-b.Len() {
+	if len(p) > b.limit-b.buf.Len() {
 		b.exceeded = true
 		b.cancel()
 		return 0, errors.New("Kopia output limit exceeded")
 	}
-	return b.Buffer.Write(p)
+	return b.buf.Write(p)
 }
 
 func (c Client) run(ctx context.Context, args ...string) (string, string, error) {
@@ -179,7 +180,7 @@ func (c Client) run(ctx context.Context, args ...string) (string, string, error)
 		// CLI streams and arguments may include paths or credentials. Never echo them.
 		return "", "", fmt.Errorf("Kopia %s failed (exit code %d); operation outcome may be uncertain", args[0], cmdExitCode(cmd))
 	}
-	return stdout.String(), stderr.String(), nil
+	return stdout.buf.String(), stderr.buf.String(), nil
 }
 
 func cmdExitCode(cmd *exec.Cmd) int {
