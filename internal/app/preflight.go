@@ -313,9 +313,6 @@ func sameInventory(a, b []kopia.Snapshot) bool {
 	normalized := func(items []kopia.Snapshot) string {
 		copyItems := append([]kopia.Snapshot{}, items...)
 		sort.Slice(copyItems, func(i, j int) bool { return copyItems[i].ID < copyItems[j].ID })
-		for i := range copyItems {
-			copyItems[i].RetentionReasons = nil
-		}
 		data, _ := json.Marshal(copyItems)
 		return string(data)
 	}
