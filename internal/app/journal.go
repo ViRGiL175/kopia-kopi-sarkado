@@ -55,7 +55,8 @@ func createJournal(path string, result Result, cfg Config) (*operationJournal, e
 	}
 	// File.Sync alone does not persist a newly created directory entry on POSIX.
 	if runtime.GOOS != "windows" {
-		dir, err := os.Open(filepath.Dir(path))
+		parent, _ := filepath.Split(path)
+		dir, err := os.Open(parent)
 		if err == nil {
 			err = dir.Sync()
 			err = errors.Join(err, dir.Close())
@@ -79,7 +80,13 @@ func (j *operationJournal) record(event any) error {
 }
 
 func validateJournalLocation(path, source, storage string) error {
-	parent, err := filepath.EvalSymlinks(filepath.Dir(path))
+	// On POSIX, Dir would collapse "link/.." before resolving the link.
+	dir, _ := filepath.Split(path)
+	if runtime.GOOS == "windows" {
+		// Win32 normalizes parent components before following reparse points.
+		dir = filepath.Clean(dir)
+	}
+	parent, err := filepath.EvalSymlinks(dir)
 	if err != nil {
 		return errors.New("operation-file parent must exist and be accessible")
 	}
