@@ -75,16 +75,13 @@ func runPlan(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
 	defer cancel()
 	result, code, err := app.RunPreflight(ctx, stdout, config)
+	if err == nil && code == app.ExitInsufficientSpace {
+		code = app.ExitOK
+	}
 	reportResult(stdout, result, code)
 	if err != nil {
 		fmt.Fprintf(stderr, "error: %v\n", err)
-		return code
 	}
-
-	if code == app.ExitInsufficientSpace {
-		return app.ExitOK
-	}
-
 	return code
 }
 
